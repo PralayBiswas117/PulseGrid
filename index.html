@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PULSEGRID — Smart Hospital Ecosystem</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,500&display=swap" />
+    <link rel="preload" as="image" href="./frames/frame_00001.jpg?v=3" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <link rel="stylesheet" href="./styles.css?v=38" />
+    <link rel="stylesheet" href="./dashboards.css?v=38" />
+  </head>
+  <body>
+    <!-- Preserved full-bleed scroll-driven hospital video canvas -->
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="scene-vignette" aria-hidden="true"></div>
+
+    <!-- Landing Experience + Interactive Login Portal -->
+    <div id="landing-shell">
+      <header class="site-header" id="site-header">
+        <a href="#sec-hero" class="brand-mark" data-scroll-to="#sec-hero">
+          <svg class="brand-logo-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="#5B8F43"/>
+            <path d="M20 9v22M9 20h22" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round"/>
+            <path d="M10.5 20h4.2l2.2-5 3.6 10 2.6-5h6.4" stroke="#5B8F43" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+          <span>PULSE<span class="brand-accent">GRID</span></span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary Navigation">
+          <a href="#sec-entrance" data-scroll-to="#sec-entrance">Entrance</a>
+          <a href="#sec-reception" data-scroll-to="#sec-reception">Admission</a>
+          <a href="#sec-resources" data-scroll-to="#sec-resources">Resources</a>
+          <a href="#sec-doctor" data-scroll-to="#sec-doctor">Clinical Care</a>
+          <a href="#sec-emergency" data-scroll-to="#sec-emergency">Emergency</a>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="header-access-btn" data-scroll-to="#login-portal">Access Dashboard</button>
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="mobile-drawer" id="mobile-drawer">
+        <a href="#sec-entrance" data-scroll-to="#sec-entrance">Smart Entrance</a>
+        <a href="#sec-reception" data-scroll-to="#sec-reception">Reception & Admission</a>
+        <a href="#sec-resources" data-scroll-to="#sec-resources">Resource Management</a>
+        <a href="#sec-doctor" data-scroll-to="#sec-doctor">Doctor & Critical Care</a>
+        <a href="#sec-emergency" data-scroll-to="#sec-emergency">Emergency Ambulance</a>
+        <a href="#login-portal" data-scroll-to="#login-portal" style="color:var(--primary-dark);font-weight:800;">Enter Login Portal</a>
+      </div>
+
+      <!-- Subtle floating scroll progress HUD -->
+      <div class="scroll-hud is-hidden" id="scroll-hud" aria-hidden="true">
+        <span id="scroll-hud-step">01 / 07</span>
+        <div class="scroll-hud-track"><div class="scroll-hud-fill" id="scroll-hud-fill"></div></div>
+        <span id="scroll-hud-label">PULSEGRID</span>
+      </div>
+
+      <!-- Section 1: Dedicated Centered Opening Hero (BEFORE the hospital animation starts) -->
+      <section class="intro-hero is-visible" id="sec-hero" data-step="1" data-label="PULSEGRID" aria-label="PULSEGRID Hero">
+        <div class="intro-hero-inner">
+          <div class="intro-kicker">
+            <span class="intro-brand-line">PULSEGRID</span>
+            <span class="eyebrow"><span class="eyebrow-dot"></span> Living Smart Hospital</span>
+          </div>
+          <h1>The Future of Healthcare<br />Is <em class="typo-italic">Connected.</em></h1>
+          <p class="intro-lead">An intelligent hospital ecosystem designed to connect patients, doctors, and hospital operations through real-time coordination, smart automation, and AI-powered healthcare management.</p>
+          <div class="story-actions">
+            <button type="button" class="btn btn-primary btn-lg" data-scroll-to="#runway-stage">Explore Our System</button>
+            <button type="button" class="btn btn-secondary btn-lg" data-scroll-to="#login-portal">Access Dashboard</button>
+          </div>
+          <p class="intro-tagline">Smarter Decisions. Faster Response. Better Healthcare.</p>
+        </div>
+        <button type="button" class="intro-scroll-cue" data-scroll-to="#runway-stage" aria-label="Scroll to hospital walkthrough">
+          <span>Scroll to enter hospital</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </section>
+
+      <!-- Exact preserved scroll runway height for the 450-frame animation -->
+      <div id="runway-stage">
+        <div id="scroll-runway" aria-hidden="true"></div>
+
+        <main class="story-layer">
+          <!-- Section 2: Smart Hospital Entrance -->
+          <section class="story-section align-left" id="sec-entrance" data-step="2" data-label="Smart Entrance">
+            <div class="story-card">
+              <span class="eyebrow">02 • Smart Hospital Entrance</span>
+              <h2>A Smarter Way to <em class="typo-italic">Enter</em> Healthcare.</h2>
+              <p>Experience intelligent hospital access with a smart entry system designed to simplify patient identification, streamline registration, and improve hospital accessibility.</p>
+              <ul class="story-features">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Smart Camera-Based Entry</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Patient Identification</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Automated Registration</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Secure Access Management</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Section 3: Patient Reception and Admission -->
+          <section class="story-section align-right" id="sec-reception" data-step="3" data-label="Admission">
+            <div class="story-card">
+              <span class="eyebrow">03 • Reception & Admission</span>
+              <h2>Every Patient. One <em class="typo-italic">Connected</em> Journey.</h2>
+              <p>From registration to consultation, PULSEGRID simplifies the patient journey through centralized records, appointment scheduling, and intelligent hospital coordination.</p>
+              <ul class="story-features">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Digital Patient Registration</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Appointment Scheduling</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Electronic Patient Records</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Real-Time Appointment Status</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Estimated Waiting Time</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Section 4: Smart Resource Management -->
+          <section class="story-section align-left" id="sec-resources" data-step="4" data-label="Resources">
+            <div class="story-card">
+              <span class="eyebrow">04 • Smart Resource Management</span>
+              <h2>Every Resource. <em class="typo-italic">Under Control.</em></h2>
+              <p>Monitor and manage essential hospital resources through a centralized intelligent management system.</p>
+              <ul class="story-features">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Real-Time Bed Availability</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Blood Inventory Management</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Medical Equipment Tracking</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Resource Allocation</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Low-Stock Notifications</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Section 5: Doctor and Critical Care -->
+          <section class="story-section align-right" id="sec-doctor" data-step="5" data-label="Critical Care">
+            <div class="story-card">
+              <span class="eyebrow">05 • Doctor & Critical Care</span>
+              <h2><em class="typo-italic">Precision</em> in Every Medical Decision.</h2>
+              <p>Empower medical professionals with organized patient information, appointment schedules, critical patient alerts, and centralized clinical coordination.</p>
+              <ul class="story-features">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Doctor Availability</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Patient Medical Records</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Surgery & Consultation Schedules</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Critical Patient Monitoring</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Treatment Updates</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Section 6: Emergency Ambulance Management -->
+          <section class="story-section align-left is-emergency-section" id="sec-emergency" data-step="6" data-label="Emergency">
+            <div class="story-card is-wide">
+              <span class="eyebrow is-emergency"><span class="eyebrow-dot"></span> 06 • Emergency Ambulance</span>
+              <h2>Every Second <em class="typo-italic">Matters.</em></h2>
+              <p>An intelligent emergency response system designed to help coordinate ambulance movement and identify efficient routes for critical patients.</p>
+              <ul class="story-features">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Ambulance Tracking</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Shortest-Route Calculation</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Dijkstra's Algorithm</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>A* Pathfinding</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>Emergency Notifications</li>
+              </ul>
+              <div class="mini-route-widget" id="mini-route-widget"></div>
+              <div class="sim-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                Simulated route calculation — live GPS and map services are not connected.
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 7: Final Call to Action -->
+          <section class="story-section align-center" id="sec-cta" data-step="7" data-label="Enter Portal">
+            <div class="story-card cta-card">
+              <span class="eyebrow">07 • Unified Platform</span>
+              <h2>One Hospital. Three <em class="typo-italic">Connected</em> Experiences.</h2>
+              <p>Whether you are a patient seeking care, a doctor managing treatment, or an administrator coordinating hospital operations, PULSEGRID brings everything together in one intelligent platform.</p>
+              <div class="story-actions">
+                <button type="button" class="btn btn-primary btn-lg" data-scroll-to="#login-portal">
+                  Enter PULSEGRID
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- FINAL SECTION: Interactive Three-Role Login Portal -->
+      <section class="portal-section" id="login-portal" aria-label="PULSEGRID Login Portal">
+        <div class="portal-container" id="portal-root"></div>
+        <footer class="portal-footer">
+          <span><strong>PULSEGRID</strong> — Smart Hospital Ecosystem</span>
+          <span>Demo frontend • All accounts, medical records, inventory & routing are simulated in localStorage.</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- Role-Based Dashboard Application Shell -->
+    <div id="dashboard-app"></div>
+
+    <!-- Shared Modal & Toast Containers -->
+    <div id="modal-root"></div>
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+    <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js" crossorigin="" defer></script>
+    <script src="./app.js?v=38" defer></script>
+    <script type="module" src="./portal.js?v=41"></script>
+  </body>
+</html>

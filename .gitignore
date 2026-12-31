@@ -1,0 +1,32 @@
+# Vercel local state
+.vercel/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Dependencies & local build artifacts
+node_modules/
+
+# Private keys & credential files
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+
+# Temporary files
+*.tmp
+*.bak
+*~
+
+# Logs & OS / editor junk
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

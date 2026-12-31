@@ -1,0 +1,18 @@
+# Local dev server (not needed on Vercel static hosting)
+server.py
+
+# Empty stray lockfile (no package.json; prevent framework mis-detection)
+package-lock.json
+
+# VCS / local environment / OS junk
+.git
+.gitignore
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
