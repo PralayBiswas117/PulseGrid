@@ -6,15 +6,15 @@ import {
   addSystemActivity,
   esc,
   initials,
-} from './data.js?v=38';
+} from './data.js?v=42';
 import {
   ANALYTICS_PALETTE,
   renderThinLineChart,
   renderSparklineSvg,
   renderSegmentedBar,
-} from './charts.js?v=38';
-import { icon } from './ui-icons.js?v=38';
-import { openPaymentGatewayModal } from './payment-gateway.js?v=38';
+} from './charts.js?v=42';
+import { icon } from './ui-icons.js?v=42';
+import { openPaymentGatewayModal } from './payment-gateway.js?v=42';
 
 export function downloadInvoiceReceipt(inv, patient, toast, extra = {}) {
   if (!inv) return;
@@ -374,10 +374,14 @@ export function renderPatientView(tab, session, ui) {
   return `
     <div class="welcome-banner">
       <div class="profile-banner">
-        <div class="profile-avatar-lg">${esc(initials(patient.name))}</div>
+        <div class="profile-avatar-lg">
+          ${session.avatarUrl
+            ? `<img src="${esc(session.avatarUrl)}" alt="${esc(patient.name)}" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${esc(initials(patient.name))}';" />`
+            : esc(initials(patient.name))}
+        </div>
         <div>
           <h2>Welcome back, ${esc(patient.name)}</h2>
-          <p>${esc(patient.id)} • ${esc(patient.age)} yrs • Blood Group <strong>${esc(patient.bloodGroup)}</strong> • Primary Dept: ${esc(patient.department)}</p>
+          <p>${esc(patient.id)} • ${esc(patient.age)} yrs • Blood Group <strong>${esc(patient.bloodGroup)}</strong> • Primary Dept: ${esc(patient.department)}${session.emailVerified ? ' • <span style="color:var(--primary-dark);font-weight:600;">Verified Email</span>' : ''}</p>
         </div>
       </div>
       <button class="btn btn-primary" data-switch-tab="appointments">${icon('plus')} Book Appointment</button>

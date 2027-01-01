@@ -1571,32 +1571,47 @@ a {
 
 .google-sso-btn {
   width: 100%;
+  min-height: 44px;
   padding: 10px 18px;
   margin-bottom: 10px;
   border-radius: 999px;
-  border: 1px solid rgba(25, 48, 30, 0.14);
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 4px 12px rgba(17, 36, 22, 0.07);
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(17, 36, 22, 0.06);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 0.89rem;
-  font-weight: 700;
-  color: #1f3323;
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #1f1f1f;
   cursor: pointer;
-  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), background 0.18s var(--ease);
+  transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease);
 }
 
-.google-sso-btn:hover {
+.google-sso-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: #ffffff;
-  box-shadow: 0 8px 18px rgba(17, 36, 22, 0.12);
+  background: #f8faff;
+  border-color: #c2d4f8;
+  box-shadow: 0 6px 16px rgba(26, 115, 232, 0.12);
+}
+
+.google-sso-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.35);
+}
+
+.google-sso-btn.is-loading,
+.google-sso-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+  transform: none;
 }
 
 .google-sso-btn svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 

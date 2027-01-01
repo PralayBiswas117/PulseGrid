@@ -13,27 +13,29 @@ import {
   hydrateFromSupabase,
   onSyncStatus,
   getGoogleOAuthUrl,
+  buildGoogleOAuthUrl,
+  completeOAuthFromCode,
   clearSession,
   esc,
   initials,
-} from './data.js?v=38';
+} from './data.js?v=42';
 import {
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,
-} from './supabase-client.js?v=38';
+} from './supabase-client.js?v=42';
 import {
   checkEmailSyntaxAndPolicy,
   verifyEmailDomainRealtime,
   evaluatePasswordStrength,
-} from './email-verify.js?v=38';
-import { runPathfinding, renderRouteMapSvg } from './pathfinding.js?v=38';
-import { icon, brandLogo } from './ui-icons.js?v=38';
-import { PATIENT_TABS, renderPatientView, bindPatientHandlers, downloadInvoiceReceipt } from './patient-view.js?v=41';
-import { renderHostedPaymentPage } from './payment-gateway.js?v=38';
-import { addNotification, addSystemActivity } from './data.js?v=38';
-import { initChartTooltips } from './charts.js?v=38';
-import { DOCTOR_TABS, renderDoctorView, bindDoctorHandlers } from './doctor-view.js?v=38';
-import { ADMIN_TABS, renderAdminView, bindAdminHandlers } from './admin-view.js?v=38';
+} from './email-verify.js?v=42';
+import { runPathfinding, renderRouteMapSvg } from './pathfinding.js?v=42';
+import { icon, brandLogo } from './ui-icons.js?v=42';
+import { PATIENT_TABS, renderPatientView, bindPatientHandlers, downloadInvoiceReceipt } from './patient-view.js?v=42';
+import { renderHostedPaymentPage } from './payment-gateway.js?v=42';
+import { addNotification, addSystemActivity } from './data.js?v=42';
+import { initChartTooltips } from './charts.js?v=42';
+import { DOCTOR_TABS, renderDoctorView, bindDoctorHandlers } from './doctor-view.js?v=42';
+import { ADMIN_TABS, renderAdminView, bindAdminHandlers } from './admin-view.js?v=42';
 
 // =========================================================
 // UI STATE
@@ -798,20 +800,29 @@ function renderPortal() {
 
   root.querySelectorAll('[data-sso]').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      const labelSpan = btn.querySelector('span');
+      if (labelSpan) labelSpan.textContent = 'Connecting to Google…';
+
       const enabled = await isGoogleProviderEnabled();
       if (!enabled) {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        btn.innerHTML = originalHtml;
         openModal(
           'Google Sign-In Setup Required',
           `
             <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:12px;">
-              Google OAuth is currently turned <strong>OFF</strong> in your Supabase project (<code>trgddfvuwzwmfyylgadp</code>). To enable <strong>Continue with Google</strong>:
+              Google OAuth is currently turned <strong>OFF</strong> in authentication settings. To enable <strong>Continue with Google</strong>:
             </p>
             <ol style="font-size:0.86rem;color:var(--ink);padding-left:20px;line-height:1.7;margin-bottom:14px;">
-              <li>Open <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Google</strong>.</li>
-              <li>Toggle Google ON and paste your Google OAuth Client ID &amp; Secret.</li>
-              <li>Under <strong>URL Configuration</strong>, allow redirect URL <code>${esc(window.location.origin)}/#/login</code>.</li>
+              <li>Open <strong>Authentication &rarr; Providers &rarr; Google</strong> in your backend dashboard.</li>
+              <li>Toggle Google ON and add your Google OAuth Client ID &amp; Secret.</li>
+              <li>Under <strong>URL Configuration</strong>, allow redirect URL <code>${esc(window.location.origin)}/</code>.</li>
             </ol>
-            <p style="font-size:0.82rem;color:var(--ink-subtle);">Until then, use <strong>Patient &rarr; Create account</strong> (with live email verification) or the email/password login above.</p>
+            <p style="font-size:0.82rem;color:var(--ink-subtle);">Until then, use <strong>Create account</strong> or email/password sign-in above.</p>
             <div class="modal-foot">
               <button type="button" class="btn btn-primary" data-close-modal>Got It</button>
             </div>
@@ -819,9 +830,53 @@ function renderPortal() {
         );
         return;
       }
-      const oauthUrl = getGoogleOAuthUrl();
-      toast('Redirecting to Google sign-in...', 'info');
-      window.location.href = oauthUrl;
+
+      try {
+        const oauthUrl = await buildGoogleOAuthUrl();
+        // Preflight redirect check so users never land on a raw JSON 400 page if OAuth secret is missing
+        let missingSecret = false;
+        let preflightErr = '';
+        try {
+          const probe = await fetch(oauthUrl, { method: 'GET', redirect: 'manual' });
+          if (probe.status === 400) {
+            const pData = await probe.json().catch(() => null);
+            preflightErr = pData?.msg || pData?.error_description || '';
+            missingSecret = /missing oauth secret|unsupported provider|provider is not enabled/i.test(preflightErr);
+          }
+        } catch {
+          // If browser blocks manual-redirect probe, fall through to normal OAuth redirect
+        }
+        if (missingSecret) {
+          btn.disabled = false;
+          btn.classList.remove('is-loading');
+          btn.innerHTML = originalHtml;
+          openModal(
+            'Google OAuth Credentials Missing',
+            `
+              <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:12px;">
+                Google is toggled ON, but Supabase reported: <strong>${esc(preflightErr || 'missing OAuth secret')}</strong>.
+              </p>
+              <ol style="font-size:0.85rem;color:var(--ink);padding-left:20px;line-height:1.7;margin-bottom:14px;">
+                <li>In <strong>Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials</strong>, create an <strong>OAuth 2.0 Client ID (Web application)</strong>.</li>
+                <li>Add Authorized Redirect URI:<br/><code>${esc(SUPABASE_URL)}/auth/v1/callback</code></li>
+                <li>Paste the <strong>Client ID</strong> and <strong>Client Secret</strong> into <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Google</strong> and click <strong>Save</strong>.</li>
+                <li>Under <strong>URL Configuration</strong>, add Site URL <code>https://pulse-grid-eight.vercel.app</code> and Redirect URLs:<br/><code>https://pulse-grid-eight.vercel.app/</code><br/><code>http://127.0.0.1:4173/</code></li>
+              </ol>
+              <div class="modal-foot">
+                <button type="button" class="btn btn-primary" data-close-modal>Got It</button>
+              </div>
+            `
+          );
+          return;
+        }
+        toast('Redirecting to Google sign-in...', 'info');
+        window.location.assign(oauthUrl);
+      } catch {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        btn.innerHTML = originalHtml;
+        toast('Could not start Google sign-in. Please try again.', 'error');
+      }
     });
   });
 
@@ -947,7 +1002,11 @@ function renderDashboard(session) {
 
         <div class="dash-sidebar-footer">
           <div class="dash-user-card">
-            <div class="avatar ${cfg.avatarClass}">${esc(initials(session.name))}</div>
+            <div class="avatar ${cfg.avatarClass}">
+              ${session.avatarUrl
+                ? `<img src="${esc(session.avatarUrl)}" alt="${esc(session.name)}" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='${esc(initials(session.name))}';" />`
+                : esc(initials(session.name))}
+            </div>
             <div class="dash-user-meta">
               <div class="dash-user-name">${esc(session.name)}</div>
               <div class="dash-user-sub">${esc(session.email)}</div>
@@ -1113,6 +1172,7 @@ function handleRoute() {
       document.body.classList.remove('mode-dashboard');
       ui.selectedRole = 'patient';
       ui.loginError = `Please sign in as a Patient to pay invoice ${invId}.`;
+      stripAuthParamsFromUrl('#/login');
       renderPortal();
       toast('Sign in required to open payment gateway.', 'warning');
       window.setTimeout(() => smoothScrollTo('#login-portal'), 60);
@@ -1168,10 +1228,11 @@ function handleRoute() {
     const requestedTab = (match[2] || 'overview').toLowerCase();
 
     if (!session) {
-      // Not authenticated → block dashboard, go to login portal pre-selecting requested role
+      // Not authenticated → block dashboard, rewrite URL to #/login, pre-select requested role
       document.body.classList.remove('mode-dashboard');
       ui.selectedRole = requestedRole;
       ui.loginError = `Please sign in to access the ${requestedRole.toUpperCase()} dashboard.`;
+      stripAuthParamsFromUrl('#/login');
       renderPortal();
       toast(`Sign in required for ${requestedRole.toUpperCase()} dashboard.`, 'warning');
       window.setTimeout(() => smoothScrollTo('#login-portal'), 60);
@@ -1221,27 +1282,73 @@ document.addEventListener('click', (e) => {
     }
   }
 });
-// Handle Supabase email-verification, password-recovery, or OAuth redirect tokens in URL hash
+// Handle OAuth (PKCE ?code=... or implicit #access_token=...), email verification, and password recovery callbacks
+function stripAuthParamsFromUrl(targetHash = '#/login') {
+  try {
+    window.history.replaceState(null, '', `${window.location.pathname}${targetHash}`);
+  } catch {
+    window.location.hash = targetHash;
+  }
+}
+
 async function handleAuthCallbackHash() {
   const hash = window.location.hash || '';
   const search = window.location.search || '';
-  if (!hash.includes('access_token=') && !hash.includes('error_description=') && !search.includes('error_description=')) {
+  const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const hasCode = searchParams.has('code');
+  const hasSearchErr = searchParams.has('error') || searchParams.has('error_description');
+  const hasHashToken = hash.includes('access_token=');
+  const hasHashErr = hash.includes('error=') || hash.includes('error_description=');
+
+  if (!hasCode && !hasSearchErr && !hasHashToken && !hasHashErr) {
     return false;
   }
 
-  // Extract token parameters reliably even if URL has double hash (#/login#access_token=...)
-  const rawFrag = hash.includes('access_token=')
-    ? hash.slice(hash.lastIndexOf('#') + 1).replace(/^\//, '')
-    : (hash.includes('error_description=') ? hash.slice(hash.lastIndexOf('#') + 1) : search.replace(/^\?/, ''));
-  const params = new URLSearchParams(rawFrag.includes('?') ? rawFrag.split('?').pop() : rawFrag);
-
-  const errDesc = params.get('error_description') || params.get('error');
-  if (errDesc && !params.get('access_token')) {
-    toast(errDesc.replace(/\+/g, ' '), 'error');
-    window.location.hash = '#/login';
+  // 1. Check OAuth cancellation / error in either query string or hash fragment
+  let errCode = searchParams.get('error') || '';
+  let errDesc = searchParams.get('error_description') || '';
+  if (!errCode && !errDesc && hasHashErr) {
+    const rawErrFrag = hash.slice(hash.lastIndexOf('#') + 1).replace(/^\//, '');
+    const ep = new URLSearchParams(rawErrFrag.includes('?') ? rawErrFrag.split('?').pop() : rawErrFrag);
+    errCode = ep.get('error') || '';
+    errDesc = ep.get('error_description') || '';
+  }
+  if ((errCode || errDesc) && !hasHashToken && !hasCode) {
+    stripAuthParamsFromUrl('#/login');
+    const cancelled = errCode === 'access_denied' || /cancel|denied/i.test(errDesc);
+    ui.selectedRole = ui.selectedRole || 'patient';
+    ui.loginError = cancelled
+      ? 'Google sign-in was cancelled. You can try again anytime.'
+      : (errDesc || errCode).replace(/\+/g, ' ');
+    toast(cancelled ? 'Google sign-in was cancelled.' : ui.loginError, cancelled ? 'warning' : 'error');
+    handleRoute();
+    window.setTimeout(() => smoothScrollTo('#login-portal'), 60);
     return true;
   }
 
+  // 2. OAuth 2.0 PKCE callback (?code=...)
+  if (hasCode) {
+    const authCode = searchParams.get('code');
+    stripAuthParamsFromUrl('#/login');
+    toast('Completing Google sign-in…', 'info');
+    const res = await completeOAuthFromCode(authCode, true);
+    if (res.ok) {
+      const label = ROLE_CONFIG[res.session.role]?.label || res.session.role;
+      toast(`Signed in as ${res.session.name} (${label}).`, 'success');
+      navigateTo(`#/${res.session.role}/overview`);
+      return true;
+    }
+    ui.selectedRole = 'patient';
+    ui.loginError = res.error || 'Could not complete Google sign-in.';
+    toast(ui.loginError, 'error');
+    handleRoute();
+    window.setTimeout(() => smoothScrollTo('#login-portal'), 60);
+    return true;
+  }
+
+  // 3. Implicit fragment tokens (#access_token=... — supports OAuth fallback, email verification & recovery)
+  const rawFrag = hash.slice(hash.lastIndexOf('#') + 1).replace(/^\//, '');
+  const params = new URLSearchParams(rawFrag.includes('?') ? rawFrag.split('?').pop() : rawFrag);
   const accessToken = params.get('access_token');
   const refreshToken = params.get('refresh_token');
   const expiresIn = Number(params.get('expires_in') || 3600);
@@ -1249,6 +1356,8 @@ async function handleAuthCallbackHash() {
   if (!accessToken) return false;
 
   if (type === 'recovery') {
+    stripAuthParamsFromUrl('#/login');
+    handleRoute();
     openModal(
       'Set a New Password',
       `
@@ -1287,32 +1396,45 @@ async function handleAuthCallbackHash() {
           closeModal();
           if (res.ok) {
             toast('Password updated! Signed in.', 'success');
-            window.location.hash = `#/${res.session.role}/overview`;
+            navigateTo(`#/${res.session.role}/overview`);
           } else {
-            window.location.hash = '#/login';
+            navigateTo('#/login');
           }
         });
       }
     );
-    window.location.hash = '#/login';
     return true;
   }
 
+  stripAuthParamsFromUrl('#/login');
   const res = await completeSessionFromTokens(accessToken, refreshToken, expiresIn, true);
   if (res.ok) {
-    toast(`Email verified! Signed in as ${res.session.name}.`, 'success');
-    window.location.hash = `#/${res.session.role}/overview`;
+    const label = ROLE_CONFIG[res.session.role]?.label || res.session.role;
+    const msg = res.session.provider === 'google'
+      ? `Signed in as ${res.session.name} (${label}).`
+      : `Email verified! Signed in as ${res.session.name}.`;
+    toast(msg, 'success');
+    navigateTo(`#/${res.session.role}/overview`);
     return true;
   }
-  toast(res.error || 'Could not complete email verification login.', 'error');
-  window.location.hash = '#/login';
+  ui.selectedRole = 'patient';
+  ui.loginError = res.error || 'Could not complete sign-in.';
+  toast(ui.loginError, 'error');
+  handleRoute();
+  window.setTimeout(() => smoothScrollTo('#login-portal'), 60);
   return true;
 }
 
 handleAuthCallbackHash().then((handled) => {
   if (!handled) {
     handleRoute();
+    const hadSession = Boolean(getSession());
     ensureFreshSession().then(async (session) => {
+      if (!session && hadSession) {
+        toast('Your session expired. Please sign in again.', 'warning');
+        navigateTo('#/login');
+        return;
+      }
       if (session?.accessToken) {
         const ok = await hydrateFromSupabase(session);
         if (ok && document.body.classList.contains('mode-dashboard')) {

@@ -2,7 +2,7 @@
 // Uses CartoDB Voyager / OpenStreetMap street tiles (no API key needed).
 // Note: Ambulance positions & dispatch animation are simulated on a real city map.
 
-import { SIM_NODES, SIM_EDGES, runPathfinding } from './pathfinding.js?v=38';
+import { SIM_NODES, SIM_EDGES, runPathfinding } from './pathfinding.js?v=42';
 
 // Real Bengaluru Central street coordinates mapped to sectors & hospitals
 export const NODE_COORDS = {

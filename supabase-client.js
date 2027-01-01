@@ -145,10 +145,66 @@ export async function sbSignOut(accessToken) {
   }
 }
 
+const PKCE_KEY = 'pulsegrid_oauth_pkce_v1';
+
+function toBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function clearOAuthPkce() {
+  try { sessionStorage.removeItem(PKCE_KEY); } catch { /* ignore */ }
+}
+
+export function getOAuthPkceVerifier() {
+  try { return sessionStorage.getItem(PKCE_KEY) || ''; } catch { return ''; }
+}
+
+export async function sbBuildGoogleOAuthUrl(redirectTo) {
+  const params = new URLSearchParams({
+    provider: 'google',
+    redirect_to: redirectTo,
+    prompt: 'select_account',
+  });
+
+  // Use OAuth 2.0 PKCE (S256) when Web Crypto is available (modern HTTPS + localhost)
+  if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.getRandomValues === 'function') {
+    const verifierBytes = new Uint8Array(32);
+    crypto.getRandomValues(verifierBytes);
+    const verifier = toBase64Url(verifierBytes);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const challenge = toBase64Url(new Uint8Array(digest));
+    try { sessionStorage.setItem(PKCE_KEY, verifier); } catch { /* ignore */ }
+    params.set('code_challenge', challenge);
+    params.set('code_challenge_method', 's256');
+  }
+
+  return `${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`;
+}
+
+export async function sbExchangeCodeForSession(authCode, codeVerifier) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=pkce`, {
+    method: 'POST',
+    headers: baseHeaders(null),
+    body: JSON.stringify({ auth_code: authCode, code_verifier: codeVerifier }),
+  });
+  const data = await parseJson(res);
+  clearOAuthPkce();
+  if (!res.ok) {
+    return {
+      ok: false,
+      error: data?.error_description || data?.msg || data?.error || `OAuth code exchange failed (${res.status})`,
+    };
+  }
+  return { ok: true, data };
+}
+
 export function sbGoogleOAuthUrl(redirectTo) {
   const params = new URLSearchParams({
     provider: 'google',
     redirect_to: redirectTo,
+    prompt: 'select_account',
   });
   return `${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`;
 }

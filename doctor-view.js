@@ -6,13 +6,13 @@ import {
   addSystemActivity,
   esc,
   initials,
-} from './data.js?v=38';
+} from './data.js?v=42';
 import {
   ANALYTICS_PALETTE,
   renderHorizontalBarChart,
   renderSegmentedBar,
-} from './charts.js?v=38';
-import { icon } from './ui-icons.js?v=38';
+} from './charts.js?v=42';
+import { icon } from './ui-icons.js?v=42';
 
 export const DOCTOR_TABS = [
   { id: 'overview', label: 'Overview', icon: 'dashboard' },

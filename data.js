@@ -11,12 +11,16 @@ import {
   sbRefreshSession,
   sbSignOut,
   sbGoogleOAuthUrl,
+  sbBuildGoogleOAuthUrl,
+  sbExchangeCodeForSession,
+  getOAuthPkceVerifier,
+  clearOAuthPkce,
   sbSelect,
   sbInsert,
   sbPatch,
   sbDelete,
   sbRpc,
-} from './supabase-client.js?v=38';
+} from './supabase-client.js?v=42';
 
 const STORE_KEY = 'pulsegrid_demo_store_v2';
 const SESSION_KEY = 'pulsegrid_sb_session_v1';
@@ -52,7 +56,33 @@ export const DEMO_ACCOUNTS = {
 };
 
 export function getGoogleOAuthUrl() {
-  return sbGoogleOAuthUrl(`${window.location.origin}/#/login`);
+  return sbGoogleOAuthUrl(`${window.location.origin}/`);
+}
+
+export async function buildGoogleOAuthUrl() {
+  return sbBuildGoogleOAuthUrl(`${window.location.origin}/`);
+}
+
+export async function completeOAuthFromCode(authCode, remember = true) {
+  const verifier = getOAuthPkceVerifier();
+  if (!verifier) {
+    return { ok: false, error: 'Sign-in session expired or was started in another tab. Please click Continue with Google again.' };
+  }
+  const ex = await sbExchangeCodeForSession(authCode, verifier);
+  if (!ex.ok || !ex.data?.access_token) {
+    return { ok: false, error: ex.error || 'Could not complete Google sign-in.' };
+  }
+  return completeSessionFromTokens(
+    ex.data.access_token,
+    ex.data.refresh_token || null,
+    Number(ex.data.expires_in || 3600),
+    remember
+  );
+}
+
+function safeAvatarUrl(raw) {
+  const s = String(raw || '').trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
 }
 
 export const DEPARTMENTS = [
@@ -823,6 +853,9 @@ export async function authenticate(expectedRole, identifier, password, remember 
     };
   }
 
+  const authUser = authRes.data.user || {};
+  const meta = authUser.user_metadata || {};
+  const appMeta = authUser.app_metadata || {};
   const session = {
     role: profile.role,
     userId: profile.id,
@@ -830,6 +863,9 @@ export async function authenticate(expectedRole, identifier, password, remember 
     name: profile.full_name,
     email: profile.email,
     title: profile.title,
+    avatarUrl: safeAvatarUrl(meta.avatar_url || meta.picture),
+    provider: String(appMeta.provider || 'email'),
+    emailVerified: Boolean(authUser.email_confirmed_at || meta.email_verified),
     accessToken,
     refreshToken,
     expiresAt: Date.now() + ((authRes.data.expires_in || 3600) - 60) * 1000,
@@ -927,7 +963,13 @@ export async function completeSessionFromTokens(accessToken, refreshToken = null
   if (!uRes.ok || !uRes.data?.id) {
     return { ok: false, error: uRes.error || 'Could not verify authenticated user.' };
   }
-  const uid = uRes.data.id;
+  const user = uRes.data;
+  const uid = user.id;
+  const meta = user.user_metadata || {};
+  const appMeta = user.app_metadata || {};
+  const provider = String(appMeta.provider || (Array.isArray(appMeta.providers) ? appMeta.providers[0] : 'email') || 'email');
+  const avatarUrl = safeAvatarUrl(meta.avatar_url || meta.picture);
+  const emailVerified = Boolean(user.email_confirmed_at || meta.email_verified);
 
   let profile = null;
   try {
@@ -944,9 +986,12 @@ export async function completeSessionFromTokens(accessToken, refreshToken = null
     role: profile.role,
     userId: profile.id,
     profileId: profile.profile_code,
-    name: profile.full_name,
-    email: profile.email,
+    name: profile.full_name || meta.full_name || meta.name || String(user.email || '').split('@')[0] || 'User',
+    email: profile.email || user.email || '',
     title: profile.title,
+    avatarUrl,
+    provider,
+    emailVerified,
     accessToken,
     refreshToken,
     expiresAt: Date.now() + ((expiresIn || 3600) - 60) * 1000,
@@ -963,6 +1008,7 @@ export function clearSession() {
   if (session?.accessToken) {
     sbSignOut(session.accessToken);
   }
+  clearOAuthPkce();
   lastSyncedSnapshot = null;
   try {
     localStorage.removeItem(SESSION_KEY);

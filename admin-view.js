@@ -6,15 +6,15 @@ import {
   addNotification,
   addSystemActivity,
   esc,
-} from './data.js?v=38';
+} from './data.js?v=42';
 import {
   ANALYTICS_PALETTE,
   renderSlimColumnChart,
   renderThinDonutChart,
   renderSparklineSvg,
   renderSegmentedBar,
-} from './charts.js?v=38';
-import { SIM_NODES, HOSPITAL_IDS, runPathfinding } from './pathfinding.js?v=38';
+} from './charts.js?v=42';
+import { SIM_NODES, HOSPITAL_IDS, runPathfinding } from './pathfinding.js?v=42';
 import {
   mountAmbulanceMap,
   destroyAmbulanceMap,
@@ -23,8 +23,8 @@ import {
   searchLocations,
   getBrowserLocation,
   findNearestNode,
-} from './ambulance-map.js?v=38';
-import { icon } from './ui-icons.js?v=38';
+} from './ambulance-map.js?v=42';
+import { icon } from './ui-icons.js?v=42';
 
 export const ADMIN_TABS = [
   { id: 'overview', label: 'Overview', icon: 'dashboard' },

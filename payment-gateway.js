@@ -4,8 +4,8 @@
 // NOTE: No real Razorpay charge occurs; live processing requires a real
 // Razorpay merchant Key ID, server-side Order API, and webhook verification.
 
-import { esc } from './data.js?v=38';
-import { icon } from './ui-icons.js?v=38';
+import { esc } from './data.js?v=42';
+import { icon } from './ui-icons.js?v=42';
 
 const BANKS = [
   { code: 'HDFC', name: 'HDFC Bank', short: 'HD', color: '#004c8f' },
